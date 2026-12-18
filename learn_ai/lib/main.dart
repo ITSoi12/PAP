@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'login.dart';
+import 'criar_conta.dart';
 
 void main() {
   runApp(const MyApp());
@@ -295,7 +297,12 @@ class _LearnAIPageState extends State<LearnAIPage> {
                 ),
               ),
               onPressed: () {
-                showButtonMessage('Criar Conta');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CriarContaPage(),
+                  ),
+                );
               },
               child: const FittedBox(
                 fit: BoxFit.scaleDown,
@@ -316,7 +323,12 @@ class _LearnAIPageState extends State<LearnAIPage> {
                 ),
               ),
               onPressed: () {
-                showButtonMessage('Login');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LoginPage(),
+                  ),
+                );
               },
               child: const Text('Login'),
             ),
