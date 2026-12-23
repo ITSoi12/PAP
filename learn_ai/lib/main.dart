@@ -5,6 +5,7 @@ import 'criar_conta.dart';
 import 'falar_com_ia.dart';
 import 'editar_perfil.dart';
 import 'selecionar_ia.dart';
+import 'biblioteca.dart';
 
 void main() {
   runApp(const MyApp());
@@ -24,10 +25,12 @@ class MyApp extends StatelessWidget {
 
 class LearnAIPage extends StatefulWidget {
   final bool paginaIA;
+  final bool paginaBiblioteca;
 
   const LearnAIPage({
     super.key,
     this.paginaIA = false,
+    this.paginaBiblioteca = false,
   });
 
   @override
@@ -41,6 +44,9 @@ class _LearnAIPageState extends State<LearnAIPage> {
   String nomeUtilizador = 'Utilizador';
 
   late final TextEditingController messageController;
+
+  final List<String> ficheiros = [];
+  final Set<String> ficheirosSelecionados = {};
 
   static const Color backgroundColor =
       Color.fromARGB(255, 235, 235, 235);
@@ -73,6 +79,17 @@ class _LearnAIPageState extends State<LearnAIPage> {
       SnackBar(
         content: Text(mensagem),
         duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void abrirBiblioteca() {
+    if (widget.paginaBiblioteca) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const BibliotecaPage(),
       ),
     );
   }
@@ -114,6 +131,98 @@ class _LearnAIPageState extends State<LearnAIPage> {
     });
 
     mostrarMensagem('Perfil atualizado com sucesso!');
+  }
+
+  Future<void> adicionarFicheiro() async {
+    final controller = TextEditingController();
+
+    final nome = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: panelColor,
+          title: const Text('Adicionar documento'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nome do ficheiro',
+              hintText: 'Exemplo: Matemática.pdf',
+              border: OutlineInputBorder(),
+            ),
+            onSubmitted: (value) {
+              Navigator.pop(dialogContext, value.trim());
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text(
+                'Cancelar',
+                style: TextStyle(color: Colors.black),
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: buttonColor,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: () {
+                Navigator.pop(
+                  dialogContext,
+                  controller.text.trim(),
+                );
+              },
+              child: const Text('Adicionar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (!mounted || nome == null || nome.isEmpty) return;
+
+    if (ficheiros.contains(nome)) {
+      mostrarMensagem('Já existe um ficheiro com esse nome.');
+      return;
+    }
+
+    setState(() {
+      ficheiros.add(nome);
+    });
+  }
+
+  void selecionarFicheiro(String nome, bool selecionado) {
+    setState(() {
+      if (selecionado) {
+        ficheirosSelecionados.add(nome);
+      } else {
+        ficheirosSelecionados.remove(nome);
+      }
+    });
+  }
+
+  void selecionarTodos() {
+    setState(() {
+      if (ficheirosSelecionados.length == ficheiros.length) {
+        ficheirosSelecionados.clear();
+      } else {
+        ficheirosSelecionados
+          ..clear()
+          ..addAll(ficheiros);
+      }
+    });
+  }
+
+  void removerFicheiro(String nome) {
+    setState(() {
+      ficheiros.remove(nome);
+      ficheirosSelecionados.remove(nome);
+    });
   }
 
   void enviarMensagem() {
@@ -208,6 +317,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.menu_book,
               'Biblioteca',
               compact: compact,
+              selected: widget.paginaBiblioteca,
+              onPressed: abrirBiblioteca,
             ),
             menuCircle(
               Icons.school,
@@ -421,9 +532,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
                 if (!compact) ...[
                   const SizedBox(height: 6),
                   ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: 160,
-                    ),
+                    constraints: const BoxConstraints(maxWidth: 160),
                     child: Text(
                       nomeUtilizador,
                       maxLines: 1,
@@ -657,6 +766,164 @@ class _LearnAIPageState extends State<LearnAIPage> {
     );
   }
 
+  Widget buildBiblioteca() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bool estreito = constraints.maxWidth < 420;
+
+        return Padding(
+          padding: EdgeInsets.all(estreito ? 12 : 25),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Biblioteca',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Seleciona os documentos que queres utilizar para estudar.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14),
+              ),
+              const SizedBox(height: 25),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: panelColor,
+                      foregroundColor: Colors.black,
+                      side: const BorderSide(
+                        color: Colors.black54,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    onPressed: adicionarFicheiro,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Adicionar ficheiro'),
+                  ),
+                  if (ficheiros.isNotEmpty)
+                    TextButton(
+                      onPressed: selecionarTodos,
+                      child: Text(
+                        ficheirosSelecionados.length == ficheiros.length
+                            ? 'Desmarcar todos'
+                            : 'Selecionar todos',
+                        style: const TextStyle(color: Colors.black),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Expanded(
+                child: ficheiros.isEmpty
+                    ? const Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.folder_open,
+                              size: 65,
+                              color: Colors.black54,
+                            ),
+                            SizedBox(height: 15),
+                            Text(
+                              'Ainda não existem documentos.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontSize: 16),
+                            ),
+                            SizedBox(height: 8),
+                            Text(
+                              'Adiciona um documento para começar.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.black54),
+                            ),
+                          ],
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: ficheiros.length,
+                        itemBuilder: (context, index) {
+                          final nome = ficheiros[index];
+                          final selecionado =
+                              ficheirosSelecionados.contains(nome);
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: panelColor,
+                                borderRadius: BorderRadius.circular(15),
+                                border: Border.all(
+                                  color: selecionado
+                                      ? Colors.black
+                                      : Colors.black26,
+                                  width: selecionado ? 2 : 1,
+                                ),
+                              ),
+                              child: CheckboxListTile(
+                                value: selecionado,
+                                activeColor: Colors.black,
+                                checkColor: Colors.white,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                onChanged: (value) {
+                                  selecionarFicheiro(
+                                    nome,
+                                    value ?? false,
+                                  );
+                                },
+                                title: Text(
+                                  nome,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                secondary: IconButton(
+                                  tooltip: 'Remover ficheiro',
+                                  onPressed: () => removerFicheiro(nome),
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(
+                  color: panelColor,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Text(
+                  '${ficheirosSelecionados.length} de ${ficheiros.length} documentos selecionados',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget buildCentralArea() {
     return Expanded(
       child: LayoutBuilder(
@@ -665,6 +932,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaBiblioteca) {
+            return buildBiblioteca();
+          }
 
           return Padding(
             padding: EdgeInsets.only(
