@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'login.dart';
 import 'criar_conta.dart';
+import 'falar_com_ia.dart';
+import 'editar_perfil.dart';
+import 'selecionar_ia.dart';
 
 void main() {
   runApp(const MyApp());
@@ -20,7 +23,12 @@ class MyApp extends StatelessWidget {
 }
 
 class LearnAIPage extends StatefulWidget {
-  const LearnAIPage({super.key});
+  final bool paginaIA;
+
+  const LearnAIPage({
+    super.key,
+    this.paginaIA = false,
+  });
 
   @override
   State<LearnAIPage> createState() => _LearnAIPageState();
@@ -30,7 +38,9 @@ class _LearnAIPageState extends State<LearnAIPage> {
   bool leftMinimized = false;
   bool rightMinimized = false;
 
-  late TextEditingController messageController;
+  String nomeUtilizador = 'Utilizador';
+
+  late final TextEditingController messageController;
 
   static const Color backgroundColor =
       Color.fromARGB(255, 235, 235, 235);
@@ -56,62 +66,102 @@ class _LearnAIPageState extends State<LearnAIPage> {
     super.dispose();
   }
 
-  void showButtonMessage(String name) {
+  void mostrarMensagem(String mensagem) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$name selecionado'),
+        content: Text(mensagem),
         duration: const Duration(seconds: 2),
       ),
     );
   }
 
-  void sendMessage() {
-    final message = messageController.text.trim();
+  void abrirFalarComIA() {
+    if (widget.paginaIA) return;
 
-    if (message.isEmpty) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const FalarComIAPage(),
+      ),
+    );
+  }
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  void abrirSelecionarIA() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SelecionarIAPage(),
+      ),
+    );
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Mensagem: $message'),
-        duration: const Duration(seconds: 2),
+  Future<void> abrirEditarPerfil() async {
+    final novoNome = await Navigator.push<String>(
+      context,
+      MaterialPageRoute<String>(
+        builder: (context) => EditarPerfilPage(
+          nomeAtual: nomeUtilizador,
+        ),
       ),
     );
 
+    if (!mounted || novoNome == null) return;
+
+    setState(() {
+      nomeUtilizador = novoNome;
+    });
+
+    mostrarMensagem('Perfil atualizado com sucesso!');
+  }
+
+  void enviarMensagem() {
+    final mensagem = messageController.text.trim();
+
+    if (mensagem.isEmpty) return;
+
+    mostrarMensagem('Mensagem: $mensagem');
     messageController.clear();
   }
 
   Widget menuCircle(
     IconData icon,
-    String text, {
+    String texto, {
     required bool compact,
     bool rotated = false,
+    bool selected = false,
+    VoidCallback? onPressed,
   }) {
     final double size = compact ? 36 : 60;
 
     return Tooltip(
-      message: text.replaceAll('\n', ' '),
+      message: texto.replaceAll('\n', ' '),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: () {
-                showButtonMessage(
-                  text.replaceAll('\n', ' '),
-                );
-              },
+              onTap: onPressed ??
+                  () {
+                    mostrarMensagem(
+                      texto.replaceAll('\n', ' '),
+                    );
+                  },
               customBorder: const CircleBorder(),
               child: Ink(
                 width: size,
                 height: size,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: circleColor,
                   shape: BoxShape.circle,
+                  border: selected
+                      ? Border.all(
+                          color: Colors.black,
+                          width: 3,
+                        )
+                      : null,
                 ),
                 child: Center(
                   child: Transform.rotate(
@@ -131,11 +181,14 @@ class _LearnAIPageState extends State<LearnAIPage> {
             SizedBox(
               width: 100,
               child: Text(
-                text,
+                texto,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   color: Colors.black,
+                  fontWeight: selected
+                      ? FontWeight.bold
+                      : FontWeight.normal,
                 ),
               ),
             ),
@@ -149,7 +202,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
     required bool isLeft,
     required bool compact,
   }) {
-    final items = isLeft
+    final List<Widget> items = isLeft
         ? [
             menuCircle(
               Icons.menu_book,
@@ -193,6 +246,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.psychology,
               'Falar com IA',
               compact: compact,
+              selected: widget.paginaIA,
+              onPressed: abrirFalarComIA,
             ),
             menuCircle(
               Icons.description,
@@ -214,13 +269,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
               minHeight: constraints.maxHeight,
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 20,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: compact
                   ? Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceEvenly,
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         for (final item in items)
                           Padding(
@@ -232,8 +284,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
                       ],
                     )
                   : Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment.spaceEvenly,
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         Padding(
                           padding: const EdgeInsets.symmetric(
@@ -280,9 +331,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
 
   Widget buildAccountButtons() {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
           Expanded(
@@ -338,6 +387,64 @@ class _LearnAIPageState extends State<LearnAIPage> {
     );
   }
 
+  Widget buildProfileButton({
+    required bool compact,
+  }) {
+    final double size = compact ? 36 : 50;
+
+    return Tooltip(
+      message: 'Editar Perfil',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: abrirEditarPerfil,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: size,
+                  height: size,
+                  decoration: const BoxDecoration(
+                    color: circleColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.person,
+                    size: compact ? 22 : 30,
+                    color: Colors.black,
+                  ),
+                ),
+                if (!compact) ...[
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 160,
+                    ),
+                    child: Text(
+                      nomeUtilizador,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget buildPanel({
     required bool isLeft,
     required bool compact,
@@ -372,27 +479,54 @@ class _LearnAIPageState extends State<LearnAIPage> {
         child: Column(
           children: [
             SizedBox(
-              height: compact ? 55 : 70,
-              child: Center(
-                child: compact
-                    ? Icon(
-                        isLeft
-                            ? Icons.menu
-                            : Icons.account_circle_outlined,
-                        size: 24,
-                        color: Colors.black,
-                      )
-                    : isLeft
-                        ? const Text(
-                            'LearnAI',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
+              height: compact
+                  ? 60
+                  : isLeft
+                      ? 70
+                      : widget.paginaIA
+                          ? 105
+                          : 70,
+              child: isLeft
+                  ? Center(
+                      child: compact
+                          ? const Icon(
+                              Icons.menu,
+                              size: 24,
                               color: Colors.black,
+                            )
+                          : const Text(
+                              'LearnAI',
+                              style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                              ),
                             ),
-                          )
-                        : buildAccountButtons(),
-              ),
+                    )
+                  : widget.paginaIA
+                      ? Align(
+                          alignment: Alignment.topRight,
+                          child: Padding(
+                            padding: EdgeInsets.only(
+                              top: 8,
+                              right: compact ? 4 : 0,
+                            ),
+                            child: buildProfileButton(
+                              compact: compact,
+                            ),
+                          ),
+                        )
+                      : compact
+                          ? const Center(
+                              child: Icon(
+                                Icons.account_circle_outlined,
+                                size: 24,
+                                color: Colors.black,
+                              ),
+                            )
+                          : Center(
+                              child: buildAccountButtons(),
+                            ),
             ),
             Expanded(
               child: menuGrid(
@@ -409,9 +543,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
   Widget arrowButton({
     required bool isLeft,
     required bool minimized,
-    required bool smallScreen,
   }) {
-    final IconData icon = isLeft
+    final icon = isLeft
         ? (minimized
             ? Icons.arrow_forward
             : Icons.arrow_back)
@@ -420,19 +553,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
             : Icons.arrow_forward);
 
     return SizedBox(
-      width: smallScreen ? 26 : 30,
+      width: 30,
       height: 40,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           padding: EdgeInsets.zero,
           backgroundColor: panelColor,
-          foregroundColor: panelColor,
+          foregroundColor: Colors.black,
+          elevation: 0,
           side: const BorderSide(
-            color: panelColor,
+            color: Colors.black,
             width: 1.5,
           ),
           shape: const StadiumBorder(),
-          elevation: 0,
         ),
         onPressed: () {
           setState(() {
@@ -455,7 +588,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
   Widget buildMessageBar() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool narrow = constraints.maxWidth < 220;
+        final narrow = constraints.maxWidth < 220;
 
         return Container(
           height: 60,
@@ -468,23 +601,17 @@ class _LearnAIPageState extends State<LearnAIPage> {
           ),
           child: Row(
             children: [
-              if (!narrow) ...[
-                const SizedBox(width: 8),
+              if (!narrow)
                 IconButton(
                   onPressed: () {
-                    showButtonMessage('Adicionar ficheiro');
+                    mostrarMensagem('Adicionar ficheiro');
                   },
-                  tooltip: 'Adicionar ficheiro',
                   icon: const Icon(
                     Icons.add,
                     color: Colors.black,
-                    size: 24,
                   ),
                 ),
-              ],
-              SizedBox(
-                width: narrow ? 12 : 4,
-              ),
+              SizedBox(width: narrow ? 8 : 4),
               Expanded(
                 child: TextField(
                   controller: messageController,
@@ -494,42 +621,30 @@ class _LearnAIPageState extends State<LearnAIPage> {
                   ),
                   cursorColor: Colors.black,
                   textInputAction: TextInputAction.send,
-                  onSubmitted: (_) {
-                    sendMessage();
-                  },
+                  onSubmitted: (_) => enviarMensagem(),
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     isDense: true,
                     hintText: narrow
                         ? 'Mensagem...'
                         : 'Enviar mensagem ao LearnAI',
-                    hintStyle: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 14,
-                    ),
                   ),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: Material(
-                  color: Colors.transparent,
+                  color: circleColor,
+                  shape: const CircleBorder(),
                   child: InkWell(
-                    onTap: sendMessage,
                     customBorder: const CircleBorder(),
-                    child: Ink(
+                    onTap: enviarMensagem,
+                    child: const SizedBox(
                       width: 40,
                       height: 40,
-                      decoration: const BoxDecoration(
-                        color: circleColor,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.arrow_upward,
-                          color: Colors.black,
-                          size: 23,
-                        ),
+                      child: Icon(
+                        Icons.arrow_upward,
+                        color: Colors.black,
                       ),
                     ),
                   ),
@@ -546,14 +661,9 @@ class _LearnAIPageState extends State<LearnAIPage> {
     return Expanded(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final double availableWidth = constraints.maxWidth;
-
-          final double horizontalPadding = math.min(
-            35,
-            math.max(
-              4,
-              availableWidth * 0.06,
-            ),
+          final horizontalPadding = math.min(
+            35.0,
+            math.max(4.0, constraints.maxWidth * 0.06),
           );
 
           return Padding(
@@ -562,9 +672,40 @@ class _LearnAIPageState extends State<LearnAIPage> {
               right: horizontalPadding,
               bottom: 25,
             ),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: buildMessageBar(),
+            child: Stack(
+              children: [
+                Positioned(
+                  bottom: 75,
+                  left: 0,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: panelColor,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                      side: const BorderSide(
+                        color: Color.fromARGB(255, 75, 75, 75),
+                        width: 1,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    onPressed: abrirSelecionarIA,
+                    icon: const Icon(
+                      Icons.smart_toy_outlined,
+                      size: 20,
+                    ),
+                    label: const Text('Selecionar IA'),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: buildMessageBar(),
+                ),
+              ],
             ),
           );
         },
@@ -580,35 +721,27 @@ class _LearnAIPageState extends State<LearnAIPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final double screenWidth = constraints.maxWidth;
+            final screenWidth = constraints.maxWidth;
+            final smallScreen = screenWidth < 800;
 
-            final bool smallScreen = screenWidth < 800;
-
-            final double expandedWidth = math.min(
-              250,
-              math.max(
-                210,
-                screenWidth * 0.23,
-              ),
+            final expandedWidth = math.min(
+              250.0,
+              math.max(210.0, screenWidth * 0.23),
             );
 
-            final double compactWidth = smallScreen ? 58 : 76;
+            final compactWidth = smallScreen ? 58.0 : 76.0;
+            final minimizedWidth = smallScreen ? 46.0 : 76.0;
 
-            final double minimizedWidth = smallScreen ? 46 : 76;
+            final leftCompact = smallScreen || leftMinimized;
+            final rightCompact = smallScreen || rightMinimized;
 
-            final bool leftCompact =
-                smallScreen || leftMinimized;
-
-            final bool rightCompact =
-                smallScreen || rightMinimized;
-
-            final double leftWidth = leftMinimized
+            final leftWidth = leftMinimized
                 ? minimizedWidth
                 : smallScreen
                     ? compactWidth
                     : expandedWidth;
 
-            final double rightWidth = rightMinimized
+            final rightWidth = rightMinimized
                 ? minimizedWidth
                 : smallScreen
                     ? compactWidth
@@ -624,13 +757,11 @@ class _LearnAIPageState extends State<LearnAIPage> {
                 arrowButton(
                   isLeft: true,
                   minimized: leftMinimized,
-                  smallScreen: smallScreen,
                 ),
                 buildCentralArea(),
                 arrowButton(
                   isLeft: false,
                   minimized: rightMinimized,
-                  smallScreen: smallScreen,
                 ),
                 buildPanel(
                   isLeft: false,
