@@ -6,6 +6,8 @@ import 'falar_com_ia.dart';
 import 'editar_perfil.dart';
 import 'selecionar_ia.dart';
 import 'biblioteca.dart';
+import 'temporizador.dart';
+import 'cronometro_popup.dart';
 
 void main() {
   runApp(const MyApp());
@@ -26,11 +28,20 @@ class MyApp extends StatelessWidget {
 class LearnAIPage extends StatefulWidget {
   final bool paginaIA;
   final bool paginaBiblioteca;
+  final bool paginaTemporizador;
+
+  final int estudoInicial;
+  final int pausaInicial;
+  final int repeticoesIniciais;
 
   const LearnAIPage({
     super.key,
     this.paginaIA = false,
     this.paginaBiblioteca = false,
+    this.paginaTemporizador = false,
+    this.estudoInicial = 1500,
+    this.pausaInicial = 300,
+    this.repeticoesIniciais = 3,
   });
 
   @override
@@ -45,8 +56,24 @@ class _LearnAIPageState extends State<LearnAIPage> {
 
   late final TextEditingController messageController;
 
+  late int estudoMinutos;
+  late int estudoSegundos;
+  late int pausaMinutos;
+  late int pausaSegundos;
+  late int repeticoes;
+
   final List<String> ficheiros = [];
   final Set<String> ficheirosSelecionados = {};
+
+  Map<String, int>? configuracaoTemporizador;
+
+  Offset posicaoCronometro = const Offset(20, 20);
+  int versaoCronometro = 0;
+
+  final GlobalKey chaveCronometro = GlobalKey();
+
+  double larguraCronometro = 190;
+  double alturaCronometro = 130;
 
   static const Color backgroundColor =
       Color.fromARGB(255, 235, 235, 235);
@@ -63,7 +90,16 @@ class _LearnAIPageState extends State<LearnAIPage> {
   @override
   void initState() {
     super.initState();
+
     messageController = TextEditingController();
+
+    estudoMinutos = widget.estudoInicial ~/ 60;
+    estudoSegundos = widget.estudoInicial % 60;
+
+    pausaMinutos = widget.pausaInicial ~/ 60;
+    pausaSegundos = widget.pausaInicial % 60;
+
+    repeticoes = widget.repeticoesIniciais;
   }
 
   @override
@@ -103,6 +139,388 @@ class _LearnAIPageState extends State<LearnAIPage> {
         builder: (context) => const FalarComIAPage(),
       ),
     );
+  }
+
+  Future<void> abrirTemporizador() async {
+    if (widget.paginaTemporizador) return;
+
+    final resultado = await Navigator.push<Map<String, int>>(
+      context,
+      MaterialPageRoute<Map<String, int>>(
+        builder: (context) => TemporizadorPage(
+          estudoInicial:
+              configuracaoTemporizador?['estudoSegundos'] ?? 1500,
+          pausaInicial:
+              configuracaoTemporizador?['pausaSegundos'] ?? 300,
+          repeticoesIniciais:
+              configuracaoTemporizador?['repeticoes'] ?? 3,
+        ),
+      ),
+    );
+
+    if (!mounted || resultado == null) return;
+
+    setState(() {
+      configuracaoTemporizador = resultado;
+      versaoCronometro++;
+      larguraCronometro = 190;
+      alturaCronometro = 130;
+    });
+  }
+
+  void aplicarTemporizador() {
+    final totalEstudo = estudoMinutos * 60 + estudoSegundos;
+    final totalPausa = pausaMinutos * 60 + pausaSegundos;
+
+    if (totalEstudo == 0) {
+      mostrarMensagem('O tempo de estudo deve ser superior a zero.');
+      return;
+    }
+
+    Navigator.pop(context, <String, int>{
+      'estudoSegundos': totalEstudo,
+      'pausaSegundos': totalPausa,
+      'repeticoes': repeticoes,
+    });
+  }
+
+  void resetarTemporizador() {
+    setState(() {
+      estudoMinutos = 25;
+      estudoSegundos = 0;
+      pausaMinutos = 5;
+      pausaSegundos = 0;
+      repeticoes = 3;
+    });
+  }
+
+  void alterarTempo({
+    required bool estudo,
+    required bool minutos,
+    required int valor,
+  }) {
+    setState(() {
+      if (estudo) {
+        if (minutos) {
+          estudoMinutos = (estudoMinutos + valor).clamp(0, 99);
+        } else {
+          estudoSegundos = (estudoSegundos + valor).clamp(0, 59);
+        }
+      } else {
+        if (minutos) {
+          pausaMinutos = (pausaMinutos + valor).clamp(0, 99);
+        } else {
+          pausaSegundos = (pausaSegundos + valor).clamp(0, 59);
+        }
+      }
+    });
+  }
+
+  void alterarRepeticoes(int valor) {
+    setState(() {
+      repeticoes = (repeticoes + valor).clamp(1, 99);
+    });
+  }
+
+  String formatar(int valor) {
+    return valor.toString().padLeft(2, '0');
+  }
+
+  Widget botaoSetaTempo({
+    required bool cima,
+    required VoidCallback onPressed,
+    required double largura,
+  }) {
+    return SizedBox(
+      width: largura,
+      height: 32,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          foregroundColor: Colors.black,
+          side: const BorderSide(
+            color: Colors.black,
+            width: 1.5,
+          ),
+          shape: const StadiumBorder(),
+        ),
+        onPressed: onPressed,
+        child: Icon(
+          cima ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+          size: 28,
+        ),
+      ),
+    );
+  }
+
+  Widget colunaTempo({
+    required bool estudo,
+    required bool minutos,
+    required int valor,
+    required double largura,
+    required bool compacto,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          minutos ? 'min.' : 'sec.',
+          style: TextStyle(fontSize: compacto ? 18 : 24),
+        ),
+        SizedBox(height: compacto ? 10 : 20),
+        botaoSetaTempo(
+          cima: true,
+          largura: largura,
+          onPressed: () {
+            alterarTempo(
+              estudo: estudo,
+              minutos: minutos,
+              valor: 1,
+            );
+          },
+        ),
+        SizedBox(height: compacto ? 10 : 20),
+        Text(
+          formatar(valor),
+          style: TextStyle(fontSize: compacto ? 38 : 55),
+        ),
+        SizedBox(height: compacto ? 10 : 20),
+        botaoSetaTempo(
+          cima: false,
+          largura: largura,
+          onPressed: () {
+            alterarTempo(
+              estudo: estudo,
+              minutos: minutos,
+              valor: -1,
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget painelTempo({
+    required String titulo,
+    required bool estudo,
+    required int minutos,
+    required int segundos,
+    required double largura,
+  }) {
+    final bool compacto = largura < 250;
+    final double larguraSetas = compacto ? 45 : 70;
+
+    return SizedBox(
+      width: largura,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            titulo,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: compacto ? 18 : 24,
+            ),
+          ),
+          SizedBox(height: compacto ? 10 : 20),
+          Container(
+            width: largura,
+            padding: EdgeInsets.symmetric(
+              horizontal: compacto ? 8 : 15,
+              vertical: compacto ? 15 : 25,
+            ),
+            decoration: BoxDecoration(
+              color: panelColor,
+              borderRadius: BorderRadius.circular(25),
+              border: Border.all(
+                color: Colors.black,
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                colunaTempo(
+                  estudo: estudo,
+                  minutos: true,
+                  valor: minutos,
+                  largura: larguraSetas,
+                  compacto: compacto,
+                ),
+                Text(
+                  ':',
+                  style: TextStyle(
+                    fontSize: compacto ? 38 : 55,
+                  ),
+                ),
+                colunaTempo(
+                  estudo: estudo,
+                  minutos: false,
+                  valor: segundos,
+                  largura: larguraSetas,
+                  compacto: compacto,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget controloRepeticoes(bool compacto) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compacto ? 8 : 15,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: panelColor,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: Colors.black,
+          width: 1.5,
+        ),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.center,
+        spacing: 5,
+        children: [
+          Text(
+            'Número de repetições:',
+            style: TextStyle(fontSize: compacto ? 16 : 22),
+          ),
+          IconButton(
+            onPressed: () => alterarRepeticoes(-1),
+            icon: const Icon(Icons.chevron_left, size: 28),
+          ),
+          Text(
+            '$repeticoes',
+            style: TextStyle(fontSize: compacto ? 18 : 22),
+          ),
+          IconButton(
+            onPressed: () => alterarRepeticoes(1),
+            icon: const Icon(Icons.chevron_right, size: 28),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget buildTemporizador() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double larguraDisponivel = constraints.maxWidth;
+
+        final bool compacto = larguraDisponivel < 650;
+
+        final double larguraPainel = compacto
+            ? math.min(
+                270.0,
+                math.max(130.0, larguraDisponivel - 24),
+              )
+            : math.min(
+                270.0,
+                (larguraDisponivel - 50) / 2,
+              );
+
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: compacto ? 15 : 50,
+                  runSpacing: 25,
+                  children: [
+                    painelTempo(
+                      titulo: 'Tempo de estudo',
+                      estudo: true,
+                      minutos: estudoMinutos,
+                      segundos: estudoSegundos,
+                      largura: larguraPainel,
+                    ),
+                    painelTempo(
+                      titulo: 'Tempo de pausa',
+                      estudo: false,
+                      minutos: pausaMinutos,
+                      segundos: pausaSegundos,
+                      largura: larguraPainel,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 25),
+                controloRepeticoes(compacto),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: math.min(270.0, larguraDisponivel - 24),
+                  height: compacto ? 60 : 80,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: panelColor,
+                      foregroundColor: Colors.black,
+                      side: const BorderSide(
+                        color: Colors.black,
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25),
+                      ),
+                    ),
+                    onPressed: aplicarTemporizador,
+                    child: Text(
+                      'Aplicar',
+                      style: TextStyle(
+                        fontSize: compacto ? 26 : 35,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: 110,
+                  height: 35,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      backgroundColor: panelColor,
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      side: const BorderSide(
+                        color: Colors.black,
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    onPressed: resetarTemporizador,
+                    icon: const Icon(Icons.restart_alt, size: 19),
+                    label: const Text(
+                      'Reset',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void fecharCronometro() {
+    setState(() {
+      configuracaoTemporizador = null;
+    });
   }
 
   void abrirSelecionarIA() {
@@ -334,6 +752,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.timer_outlined,
               'Temporizador',
               compact: compact,
+              selected: widget.paginaTemporizador,
+              onPressed: abrirTemporizador,
             ),
             menuCircle(
               Icons.settings,
@@ -574,6 +994,11 @@ class _LearnAIPageState extends State<LearnAIPage> {
           : Radius.zero,
     );
 
+    final bool mostrarPerfil =
+        widget.paginaIA ||
+        widget.paginaBiblioteca ||
+        widget.paginaTemporizador;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
@@ -592,7 +1017,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
                   ? 60
                   : isLeft
                       ? 70
-                      : widget.paginaIA
+                      : mostrarPerfil
                           ? 105
                           : 70,
               child: isLeft
@@ -612,7 +1037,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
                               ),
                             ),
                     )
-                  : widget.paginaIA
+                  : mostrarPerfil
                       ? Align(
                           alignment: Alignment.topRight,
                           child: Padding(
@@ -933,6 +1358,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
             math.max(4.0, constraints.maxWidth * 0.06),
           );
 
+          if (widget.paginaTemporizador) {
+            return buildTemporizador();
+          }
+
           if (widget.paginaBiblioteca) {
             return buildBiblioteca();
           }
@@ -984,6 +1413,91 @@ class _LearnAIPageState extends State<LearnAIPage> {
     );
   }
 
+  void atualizarDimensoesCronometro() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || configuracaoTemporizador == null) return;
+
+      final RenderBox? box =
+          chaveCronometro.currentContext?.findRenderObject() as RenderBox?;
+
+      if (box == null || !box.hasSize) return;
+
+      final novaLargura = box.size.width;
+      final novaAltura = box.size.height;
+
+      if ((novaLargura - larguraCronometro).abs() > 1 ||
+          (novaAltura - alturaCronometro).abs() > 1) {
+        setState(() {
+          larguraCronometro = novaLargura;
+          alturaCronometro = novaAltura;
+        });
+      }
+    });
+  }
+
+  Widget buildCronometroFlutuante(BoxConstraints constraints) {
+    if (configuracaoTemporizador == null) {
+      return const SizedBox.shrink();
+    }
+
+    atualizarDimensoesCronometro();
+
+    final double larguraDisponivel = constraints.maxWidth;
+    final double alturaDisponivel = constraints.maxHeight;
+
+    final double limiteX =
+        math.max(0.0, larguraDisponivel - larguraCronometro);
+
+    final double limiteY =
+        math.max(0.0, alturaDisponivel - alturaCronometro);
+
+    final double posicaoX = posicaoCronometro.dx.clamp(0.0, limiteX);
+    final double posicaoY = posicaoCronometro.dy.clamp(0.0, limiteY);
+
+    return Positioned(
+      left: posicaoX,
+      top: posicaoY,
+      child: GestureDetector(
+        onPanUpdate: (details) {
+          setState(() {
+            posicaoCronometro = Offset(
+              (posicaoCronometro.dx + details.delta.dx).clamp(
+                0.0,
+                limiteX,
+              ),
+              (posicaoCronometro.dy + details.delta.dy).clamp(
+                0.0,
+                limiteY,
+              ),
+            );
+          });
+        },
+        onPanEnd: (_) {
+          setState(() {
+            posicaoCronometro = Offset(
+              posicaoCronometro.dx.clamp(0.0, limiteX),
+              posicaoCronometro.dy.clamp(0.0, limiteY),
+            );
+          });
+        },
+        child: KeyedSubtree(
+          key: chaveCronometro,
+          child: CronometroPopup(
+            key: ValueKey(versaoCronometro),
+            estudoSegundos:
+                configuracaoTemporizador!['estudoSegundos']!,
+            pausaSegundos:
+                configuracaoTemporizador!['pausaSegundos']!,
+            repeticoes:
+                configuracaoTemporizador!['repeticoes']!,
+            onFechar: fecharCronometro,
+            onTrocarTempo: abrirTemporizador,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1018,27 +1532,33 @@ class _LearnAIPageState extends State<LearnAIPage> {
                     ? compactWidth
                     : expandedWidth;
 
-            return Row(
+            return Stack(
               children: [
-                buildPanel(
-                  isLeft: true,
-                  compact: leftCompact,
-                  width: leftWidth,
+                Row(
+                  children: [
+                    buildPanel(
+                      isLeft: true,
+                      compact: leftCompact,
+                      width: leftWidth,
+                    ),
+                    arrowButton(
+                      isLeft: true,
+                      minimized: leftMinimized,
+                    ),
+                    buildCentralArea(),
+                    arrowButton(
+                      isLeft: false,
+                      minimized: rightMinimized,
+                    ),
+                    buildPanel(
+                      isLeft: false,
+                      compact: rightCompact,
+                      width: rightWidth,
+                    ),
+                  ],
                 ),
-                arrowButton(
-                  isLeft: true,
-                  minimized: leftMinimized,
-                ),
-                buildCentralArea(),
-                arrowButton(
-                  isLeft: false,
-                  minimized: rightMinimized,
-                ),
-                buildPanel(
-                  isLeft: false,
-                  compact: rightCompact,
-                  width: rightWidth,
-                ),
+                if (configuracaoTemporizador != null)
+                  buildCronometroFlutuante(constraints),
               ],
             );
           },
