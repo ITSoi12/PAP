@@ -11,6 +11,7 @@ import 'temporizador.dart';
 import 'cronometro_popup.dart';
 import 'estudar.dart';
 import 'quiz.dart';
+import 'flashcards.dart';
 
 void main() {
   runApp(const MyApp());
@@ -34,6 +35,7 @@ class LearnAIPage extends StatefulWidget {
   final bool paginaTemporizador;
   final bool paginaEstudar;
   final bool paginaQuiz;
+  final bool paginaFlashcards;
 
   final int estudoInicial;
   final int pausaInicial;
@@ -46,6 +48,7 @@ class LearnAIPage extends StatefulWidget {
     this.paginaTemporizador = false,
     this.paginaEstudar = false,
     this.paginaQuiz = false,
+    this.paginaFlashcards = false,
     this.estudoInicial = 1500,
     this.pausaInicial = 300,
     this.repeticoesIniciais = 3,
@@ -162,9 +165,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
             children: [
               Icon(Icons.warning_amber_rounded),
               SizedBox(width: 10),
-              Expanded(
-                child: Text('Aviso'),
-              ),
+              Expanded(child: Text('Aviso')),
             ],
           ),
           content: const Text(
@@ -179,13 +180,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
                   color: Colors.black,
                   width: 1.5,
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
               ),
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('OK'),
             ),
           ],
@@ -278,6 +274,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
       context,
       MaterialPageRoute(
         builder: (context) => const QuizPage(),
+      ),
+    );
+  }
+
+  void abrirFlashcards() {
+    if (widget.paginaFlashcards) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LearnAIPage(
+          paginaFlashcards: true,
+        ),
       ),
     );
   }
@@ -1434,6 +1443,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               'Flashcards',
               compact: compact,
               rotated: true,
+              selected: widget.paginaFlashcards,
+              onPressed: abrirFlashcards,
             ),
             menuCircle(
               Icons.bar_chart,
@@ -1666,7 +1677,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
         widget.paginaBiblioteca ||
         widget.paginaTemporizador ||
         widget.paginaEstudar ||
-        widget.paginaQuiz;
+        widget.paginaQuiz ||
+        widget.paginaFlashcards;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -2026,6 +2038,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaFlashcards) {
+            return const FlashcardsPage();
+          }
 
           if (widget.paginaQuiz) {
             return buildQuiz();
