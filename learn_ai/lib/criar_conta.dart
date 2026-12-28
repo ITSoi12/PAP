@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 import 'login.dart';
 
 class CriarContaPage extends StatefulWidget {
@@ -124,8 +126,8 @@ class _CriarContaPageState extends State<CriarContaPage> {
 
                   TextField(
                     controller: nomeController,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome',
+                    decoration: InputDecoration(
+                      labelText: traduzir('Nome'),
                       prefixIcon: Icon(Icons.person),
                       border: OutlineInputBorder(),
                     ),
@@ -136,8 +138,8 @@ class _CriarContaPageState extends State<CriarContaPage> {
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
+                    decoration: InputDecoration(
+                      labelText: traduzir('Email'),
                       prefixIcon: Icon(Icons.email),
                       border: OutlineInputBorder(),
                     ),
@@ -149,7 +151,7 @@ class _CriarContaPageState extends State<CriarContaPage> {
                     controller: passwordController,
                     obscureText: hidePassword,
                     decoration: InputDecoration(
-                      labelText: 'Palavra-passe',
+                      labelText: traduzir('Palavra-passe'),
                       prefixIcon: const Icon(Icons.lock),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
@@ -173,7 +175,7 @@ class _CriarContaPageState extends State<CriarContaPage> {
                     controller: confirmarPasswordController,
                     obscureText: hideConfirmPassword,
                     decoration: InputDecoration(
-                      labelText: 'Confirmar palavra-passe',
+                      labelText: traduzir('Confirmar palavra-passe'),
                       prefixIcon: const Icon(Icons.lock_outline),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(

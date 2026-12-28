@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 
 class MapaMentalPage extends StatefulWidget {
   const MapaMentalPage({super.key});
@@ -199,8 +201,8 @@ class _MapaMentalPageState extends State<MapaMentalPage> {
                         if (materia == 'Centrada')
                           TextField(
                             controller: assuntoController,
-                            decoration: const InputDecoration(
-                              labelText: 'Assunto do mapa mental',
+                            decoration: InputDecoration(
+                              labelText: traduzir('Assunto do mapa mental'),
                               border: OutlineInputBorder(),
                             ),
                           ),

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 import 'package:flutter/services.dart';
 
 class ExerciciosPage extends StatefulWidget {
@@ -337,8 +339,8 @@ class _ExerciciosPageState extends State<ExerciciosPage> {
                               LengthLimitingTextInputFormatter(6),
                             ],
                             decoration: InputDecoration(
-                              labelText: 'Número de exercícios',
-                              hintText: 'Entre 1 e 100',
+                              labelText: traduzir('Número de exercícios'),
+                              hintText: traduzir('Entre 1 e 100'),
                               filled: true,
                               fillColor: backgroundColor,
                               border: OutlineInputBorder(
@@ -440,8 +442,8 @@ class _ExerciciosPageState extends State<ExerciciosPage> {
                         if (materia == 'Centrada')
                           TextField(
                             controller: assuntoController,
-                            decoration: const InputDecoration(
-                              labelText: 'Assunto dos exercícios',
+                            decoration: InputDecoration(
+                              labelText: traduzir('Assunto dos exercícios'),
                               border: OutlineInputBorder(),
                             ),
                           ),

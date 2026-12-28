@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 
 class EditarPerfilPage extends StatefulWidget {
   final String nomeAtual;
@@ -86,8 +88,8 @@ class _EditarPerfilPageState extends State<EditarPerfilPage> {
                   TextField(
                     controller: nomeController,
                     maxLength: 40,
-                    decoration: const InputDecoration(
-                      labelText: 'Nome de utilizador',
+                    decoration: InputDecoration(
+                      labelText: traduzir('Nome de utilizador'),
                       prefixIcon: Icon(Icons.person_outline),
                       border: OutlineInputBorder(),
                     ),

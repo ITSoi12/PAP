@@ -1,5 +1,7 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 import 'package:flutter/services.dart';
 import 'login.dart';
 import 'criar_conta.dart';
@@ -15,6 +17,7 @@ import 'flashcards.dart';
 import 'exercicios.dart';
 import 'consultar_progresso.dart';
 import 'mapa_mental.dart';
+import 'definicoes.dart';
 
 void main() {
   runApp(const MyApp());
@@ -25,9 +28,23 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: LearnAIPage(),
+      builder: (context, child) {
+        return ValueListenableBuilder<bool>(
+          valueListenable: modoEscuro,
+          builder: (context, escuro, _) {
+            // O filtro fica sempre presente para não reiniciar as páginas.
+            return ColorFiltered(
+              colorFilter: ColorFilter.matrix(
+                escuro ? filtroEscuro : filtroClaro,
+              ),
+              child: child,
+            );
+          },
+        );
+      },
+      home: const LearnAIPage(),
     );
   }
 }
@@ -42,6 +59,7 @@ class LearnAIPage extends StatefulWidget {
   final bool paginaExercicios;
   final bool paginaProgresso;
   final bool paginaMapaMental;
+  final bool paginaDefinicoes;
 
   final int estudoInicial;
   final int pausaInicial;
@@ -58,6 +76,7 @@ class LearnAIPage extends StatefulWidget {
     this.paginaExercicios = false,
     this.paginaProgresso = false,
     this.paginaMapaMental = false,
+    this.paginaDefinicoes = false,
     this.estudoInicial = 1500,
     this.pausaInicial = 300,
     this.repeticoesIniciais = 3,
@@ -125,9 +144,14 @@ class _LearnAIPageState extends State<LearnAIPage> {
   static const Color buttonColor =
       Color.fromARGB(255, 166, 166, 166);
 
+  void atualizarIdioma() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    idioma.addListener(atualizarIdioma);
 
     messageController = TextEditingController();
     temaController = TextEditingController();
@@ -142,6 +166,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
 
   @override
   void dispose() {
+    idioma.removeListener(atualizarIdioma);
     messageController.dispose();
     temaController.dispose();
     assuntoQuizController.dispose();
@@ -419,6 +444,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
       MaterialPageRoute(
         builder: (context) => const LearnAIPage(
           paginaMapaMental: true,
+        ),
+      ),
+    );
+  }
+
+  void abrirDefinicoes() {
+    if (widget.paginaDefinicoes) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LearnAIPage(
+          paginaDefinicoes: true,
         ),
       ),
     );
@@ -1017,8 +1055,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
                         if (tipoEstudo == 'Estudo Centrado')
                           TextField(
                             controller: temaController,
-                            decoration: const InputDecoration(
-                              labelText: 'Assunto a estudar',
+                            decoration: InputDecoration(
+                              labelText: traduzir('Assunto a estudar'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -1173,8 +1211,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
                               LengthLimitingTextInputFormatter(6),
                             ],
                             decoration: InputDecoration(
-                              labelText: 'Número de perguntas',
-                              hintText: 'Entre 1 e 100',
+                              labelText: traduzir('Número de perguntas'),
+                              hintText: traduzir('Entre 1 e 100'),
                               filled: true,
                               fillColor: backgroundColor,
                               border: OutlineInputBorder(
@@ -1197,9 +1235,9 @@ class _LearnAIPageState extends State<LearnAIPage> {
                         TextInputFormatter.withFunction(formatarTempo),
                       ],
                       decoration: InputDecoration(
-                        labelText: 'Tempo (minutos:segundos)',
-                        hintText: '00:00',
-                        helperText: 'Deixa vazio para não ter limite.',
+                        labelText: traduzir('Tempo (minutos:segundos)'),
+                        hintText: traduzir('00:00'),
+                        helperText: traduzir('Deixa vazio para não ter limite.'),
                         filled: true,
                         fillColor: backgroundColor,
                         border: OutlineInputBorder(
@@ -1297,8 +1335,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
                         if (materiaQuiz == 'Centrada')
                           TextField(
                             controller: assuntoQuizController,
-                            decoration: const InputDecoration(
-                              labelText: 'Assunto do Quiz',
+                            decoration: InputDecoration(
+                              labelText: traduzir('Assunto do Quiz'),
                               border: OutlineInputBorder(),
                             ),
                           ),
@@ -1389,9 +1427,9 @@ class _LearnAIPageState extends State<LearnAIPage> {
           content: TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Nome do ficheiro',
-              hintText: 'Exemplo: Matemática.pdf',
+            decoration: InputDecoration(
+              labelText: traduzir('Nome do ficheiro'),
+              hintText: traduzir('Exemplo: Matemática.pdf'),
               border: OutlineInputBorder(),
             ),
             onSubmitted: (value) {
@@ -1487,9 +1525,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
     VoidCallback? onPressed,
   }) {
     final double size = compact ? 36 : 60;
+    final String rotulo = traduzir(texto);
 
     return Tooltip(
-      message: texto.replaceAll('\n', ' '),
+      message: rotulo.replaceAll('\n', ' '),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1499,7 +1538,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
               onTap: onPressed ??
                   () {
                     mostrarMensagem(
-                      texto.replaceAll('\n', ' '),
+                      rotulo.replaceAll('\n', ' '),
                     );
                   },
               customBorder: const CircleBorder(),
@@ -1534,7 +1573,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
             SizedBox(
               width: 100,
               child: Text(
-                texto,
+                rotulo,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -1589,6 +1628,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.settings,
               'Definições',
               compact: compact,
+              selected: widget.paginaDefinicoes,
+              onPressed: abrirDefinicoes,
             ),
           ]
         : [
@@ -1762,7 +1803,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
     final double size = compact ? 36 : 50;
 
     return Tooltip(
-      message: 'Editar Perfil',
+      message: traduzir('Editar Perfil'),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -1841,7 +1882,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
         widget.paginaFlashcards ||
         widget.paginaExercicios ||
         widget.paginaProgresso ||
-        widget.paginaMapaMental;
+        widget.paginaMapaMental ||
+        widget.paginaDefinicoes;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -2003,9 +2045,9 @@ class _LearnAIPageState extends State<LearnAIPage> {
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     isDense: true,
-                    hintText: narrow
-                        ? 'Mensagem...'
-                        : 'Enviar mensagem ao LearnAI',
+                    hintText: traduzir(
+                      narrow ? 'Mensagem...' : 'Enviar mensagem ao LearnAI',
+                    ),
                   ),
                 ),
               ),
@@ -2157,7 +2199,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 secondary: IconButton(
-                                  tooltip: 'Remover ficheiro',
+                                  tooltip: traduzir('Remover ficheiro'),
                                   onPressed: () => removerFicheiro(nome),
                                   icon: const Icon(
                                     Icons.delete_outline,
@@ -2201,6 +2243,14 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaDefinicoes) {
+            return DefinicoesPage(
+              nomeUtilizador: nomeUtilizador,
+              onEditarPerfil: abrirEditarPerfil,
+              onSelecionarIA: abrirSelecionarIA,
+            );
+          }
 
           if (widget.paginaMapaMental) {
             return const MapaMentalPage();

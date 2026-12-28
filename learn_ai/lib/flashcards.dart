@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 
 class FlashcardsPage extends StatefulWidget {
   const FlashcardsPage({super.key});
@@ -236,9 +238,9 @@ class _FlashcardsPageState extends State<FlashcardsPage> {
                   controller: assuntoController,
                   maxLines: 2,
                   decoration: InputDecoration(
-                    labelText: 'Assunto dos flashcards',
+                    labelText: traduzir('Assunto dos flashcards'),
                     hintText:
-                        'Exemplo: Equações do segundo grau',
+                        traduzir('Exemplo: Equações do segundo grau'),
                     filled: true,
                     fillColor: fundo,
                     border: OutlineInputBorder(

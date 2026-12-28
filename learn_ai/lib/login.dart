@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 import 'criar_conta.dart';
 
 class LoginPage extends StatefulWidget {
@@ -97,8 +99,8 @@ class _LoginPageState extends State<LoginPage> {
                   TextField(
                     controller: emailController,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
+                    decoration: InputDecoration(
+                      labelText: traduzir('Email'),
                       prefixIcon: Icon(Icons.email),
                       border: OutlineInputBorder(),
                     ),
@@ -110,7 +112,7 @@ class _LoginPageState extends State<LoginPage> {
                     controller: passwordController,
                     obscureText: hidePassword,
                     decoration: InputDecoration(
-                      labelText: 'Palavra-passe',
+                      labelText: traduzir('Palavra-passe'),
                       prefixIcon: const Icon(Icons.lock),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(

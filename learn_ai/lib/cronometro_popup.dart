@@ -1,5 +1,7 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 
 class CronometroPopup extends StatefulWidget {
   final int estudoSegundos;
@@ -207,7 +209,7 @@ class _CronometroPopupState extends State<CronometroPopup> {
                     minHeight: 30,
                   ),
                   padding: EdgeInsets.zero,
-                  tooltip: minimizado ? 'Expandir' : 'Minimizar',
+                  tooltip: traduzir(minimizado ? 'Expandir' : 'Minimizar'),
                   onPressed: () {
                     setState(() {
                       minimizado = !minimizado;
@@ -226,7 +228,7 @@ class _CronometroPopupState extends State<CronometroPopup> {
                     minHeight: 30,
                   ),
                   padding: EdgeInsets.zero,
-                  tooltip: 'Fechar',
+                  tooltip: traduzir('Fechar'),
                   onPressed: widget.onFechar,
                   icon: const Icon(
                     Icons.close,

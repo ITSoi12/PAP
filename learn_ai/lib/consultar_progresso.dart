@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'texto.dart';
 
 class ConsultarProgressoPage extends StatelessWidget {
   const ConsultarProgressoPage({super.key});
