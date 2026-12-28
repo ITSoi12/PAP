@@ -13,6 +13,7 @@ import 'estudar.dart';
 import 'quiz.dart';
 import 'flashcards.dart';
 import 'exercicios.dart';
+import 'consultar_progresso.dart';
 
 void main() {
   runApp(const MyApp());
@@ -38,6 +39,7 @@ class LearnAIPage extends StatefulWidget {
   final bool paginaQuiz;
   final bool paginaFlashcards;
   final bool paginaExercicios;
+  final bool paginaProgresso;
 
   final int estudoInicial;
   final int pausaInicial;
@@ -52,6 +54,7 @@ class LearnAIPage extends StatefulWidget {
     this.paginaQuiz = false,
     this.paginaFlashcards = false,
     this.paginaExercicios = false,
+    this.paginaProgresso = false,
     this.estudoInicial = 1500,
     this.pausaInicial = 300,
     this.repeticoesIniciais = 3,
@@ -387,6 +390,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
       MaterialPageRoute(
         builder: (context) => const LearnAIPage(
           paginaExercicios: true,
+        ),
+      ),
+    );
+  }
+
+  void abrirProgresso() {
+    if (widget.paginaProgresso) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LearnAIPage(
+          paginaProgresso: true,
         ),
       ),
     );
@@ -1572,6 +1588,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.bar_chart,
               'Consultar\nProgresso',
               compact: compact,
+              selected: widget.paginaProgresso,
+              onPressed: abrirProgresso,
             ),
             menuCircle(
               Icons.psychology,
@@ -1803,7 +1821,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
         widget.paginaEstudar ||
         widget.paginaQuiz ||
         widget.paginaFlashcards ||
-        widget.paginaExercicios;
+        widget.paginaExercicios ||
+        widget.paginaProgresso;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -2163,6 +2182,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaProgresso) {
+            return const ConsultarProgressoPage();
+          }
 
           if (widget.paginaExercicios) {
             return ExerciciosPage(
