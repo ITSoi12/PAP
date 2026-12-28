@@ -14,6 +14,7 @@ import 'quiz.dart';
 import 'flashcards.dart';
 import 'exercicios.dart';
 import 'consultar_progresso.dart';
+import 'mapa_mental.dart';
 
 void main() {
   runApp(const MyApp());
@@ -40,6 +41,7 @@ class LearnAIPage extends StatefulWidget {
   final bool paginaFlashcards;
   final bool paginaExercicios;
   final bool paginaProgresso;
+  final bool paginaMapaMental;
 
   final int estudoInicial;
   final int pausaInicial;
@@ -55,6 +57,7 @@ class LearnAIPage extends StatefulWidget {
     this.paginaFlashcards = false,
     this.paginaExercicios = false,
     this.paginaProgresso = false,
+    this.paginaMapaMental = false,
     this.estudoInicial = 1500,
     this.pausaInicial = 300,
     this.repeticoesIniciais = 3,
@@ -403,6 +406,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
       MaterialPageRoute(
         builder: (context) => const LearnAIPage(
           paginaProgresso: true,
+        ),
+      ),
+    );
+  }
+
+  void abrirMapaMental() {
+    if (widget.paginaMapaMental) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LearnAIPage(
+          paginaMapaMental: true,
         ),
       ),
     );
@@ -1609,6 +1625,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.map,
               'Mapa Mental',
               compact: compact,
+              selected: widget.paginaMapaMental,
+              onPressed: abrirMapaMental,
             ),
           ];
 
@@ -1822,7 +1840,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
         widget.paginaQuiz ||
         widget.paginaFlashcards ||
         widget.paginaExercicios ||
-        widget.paginaProgresso;
+        widget.paginaProgresso ||
+        widget.paginaMapaMental;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -2182,6 +2201,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaMapaMental) {
+            return const MapaMentalPage();
+          }
 
           if (widget.paginaProgresso) {
             return const ConsultarProgressoPage();
