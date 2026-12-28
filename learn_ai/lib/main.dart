@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'login.dart';
 import 'criar_conta.dart';
 import 'falar_com_ia.dart';
@@ -9,6 +10,7 @@ import 'biblioteca.dart';
 import 'temporizador.dart';
 import 'cronometro_popup.dart';
 import 'estudar.dart';
+import 'quiz.dart';
 
 void main() {
   runApp(const MyApp());
@@ -31,6 +33,7 @@ class LearnAIPage extends StatefulWidget {
   final bool paginaBiblioteca;
   final bool paginaTemporizador;
   final bool paginaEstudar;
+  final bool paginaQuiz;
 
   final int estudoInicial;
   final int pausaInicial;
@@ -42,6 +45,7 @@ class LearnAIPage extends StatefulWidget {
     this.paginaBiblioteca = false,
     this.paginaTemporizador = false,
     this.paginaEstudar = false,
+    this.paginaQuiz = false,
     this.estudoInicial = 1500,
     this.pausaInicial = 300,
     this.repeticoesIniciais = 3,
@@ -59,8 +63,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
   String modoEstudo = 'Explicação';
   String tipoEstudo = 'Estudo Geral';
 
+  int numeroPerguntas = 10;
+  bool perguntasPersonalizadas = false;
+
+  String dificuldadeQuiz = 'Média';
+  String tipoPerguntas = 'Misto';
+  String materiaQuiz = 'Geral';
+
   late final TextEditingController messageController;
   late final TextEditingController temaController;
+  late final TextEditingController assuntoQuizController;
+
+  final TextEditingController perguntasController =
+      TextEditingController(text: '10');
 
   late int estudoMinutos;
   late int estudoSegundos;
@@ -99,13 +114,12 @@ class _LearnAIPageState extends State<LearnAIPage> {
 
     messageController = TextEditingController();
     temaController = TextEditingController();
+    assuntoQuizController = TextEditingController();
 
     estudoMinutos = widget.estudoInicial ~/ 60;
     estudoSegundos = widget.estudoInicial % 60;
-
     pausaMinutos = widget.pausaInicial ~/ 60;
     pausaSegundos = widget.pausaInicial % 60;
-
     repeticoes = widget.repeticoesIniciais;
   }
 
@@ -113,6 +127,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
   void dispose() {
     messageController.dispose();
     temaController.dispose();
+    assuntoQuizController.dispose();
+    perguntasController.dispose();
     super.dispose();
   }
 
@@ -124,6 +140,112 @@ class _LearnAIPageState extends State<LearnAIPage> {
         content: Text(mensagem),
         duration: const Duration(seconds: 2),
       ),
+    );
+  }
+
+  void mostrarAvisoPerguntas() {
+    if (!mounted) return;
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: panelColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(
+              color: Colors.black,
+              width: 1.5,
+            ),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text('Aviso'),
+              ),
+            ],
+          ),
+          content: const Text(
+            'O número máximo permitido é de 100 perguntas.',
+          ),
+          actions: [
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: panelColor,
+                foregroundColor: Colors.black,
+                side: const BorderSide(
+                  color: Colors.black,
+                  width: 1.5,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void validarPerguntasPersonalizadas(String valor) {
+    final numero = int.tryParse(valor);
+
+    if (numero == null) return;
+
+    if (numero > 100) {
+      mostrarAvisoPerguntas();
+      return;
+    }
+
+    if (numero >= 1) {
+      numeroPerguntas = numero;
+    }
+  }
+
+  void comecarQuiz() {
+    int perguntas = numeroPerguntas;
+
+    if (perguntasPersonalizadas) {
+      final numero = int.tryParse(
+        perguntasController.text.trim(),
+      );
+
+      if (numero != null && numero > 100) {
+        perguntasController.clear();
+        mostrarAvisoPerguntas();
+        return;
+      }
+
+      if (numero == null || numero < 1) {
+        mostrarMensagem(
+          'Introduz um número válido entre 1 e 100.',
+        );
+        return;
+      }
+
+      perguntas = numero;
+    }
+
+    if (materiaQuiz == 'Centrada' &&
+        assuntoQuizController.text.trim().isEmpty) {
+      mostrarMensagem('Indica o assunto do Quiz.');
+      return;
+    }
+
+    setState(() {
+      numeroPerguntas = perguntas;
+    });
+
+    mostrarMensagem(
+      'Quiz configurado: $perguntas perguntas, '
+      'dificuldade $dificuldadeQuiz, tipo $tipoPerguntas.',
     );
   }
 
@@ -145,6 +267,17 @@ class _LearnAIPageState extends State<LearnAIPage> {
       context,
       MaterialPageRoute(
         builder: (context) => const EstudarPage(),
+      ),
+    );
+  }
+
+  void abrirQuiz() {
+    if (widget.paginaQuiz) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const QuizPage(),
       ),
     );
   }
@@ -555,7 +688,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
     );
   }
 
-  Widget caixaEstudo({
+  Widget caixaConfiguracao({
     required String titulo,
     required Widget conteudo,
   }) {
@@ -586,14 +719,12 @@ class _LearnAIPageState extends State<LearnAIPage> {
     );
   }
 
-  Widget opcaoEstudo({
+  Widget opcaoSelecionavel({
     required String titulo,
     required String descricao,
-    required String valorAtual,
-    required ValueChanged<String> onSelecionar,
+    required bool selecionado,
+    required VoidCallback onPressed,
   }) {
-    final bool selecionado = valorAtual == titulo;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
@@ -601,15 +732,13 @@ class _LearnAIPageState extends State<LearnAIPage> {
         borderRadius: BorderRadius.circular(15),
         child: InkWell(
           borderRadius: BorderRadius.circular(15),
-          onTap: () => onSelecionar(titulo),
+          onTap: onPressed,
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(15),
               border: Border.all(
-                color: selecionado
-                    ? Colors.black
-                    : Colors.black26,
+                color: selecionado ? Colors.black : Colors.black26,
                 width: selecionado ? 2 : 1,
               ),
             ),
@@ -655,7 +784,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
   Widget buildEstudar() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool compacto = constraints.maxWidth < 500;
+        final compacto = constraints.maxWidth < 500;
 
         return Center(
           child: SingleChildScrollView(
@@ -678,51 +807,40 @@ class _LearnAIPageState extends State<LearnAIPage> {
                   const Text(
                     'Escolhe como queres estudar a tua matéria.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14),
                   ),
                   const SizedBox(height: 25),
-                  caixaEstudo(
+                  caixaConfiguracao(
                     titulo: 'Documentos de estudo',
-                    conteudo: Column(
-                      children: [
-                        const Icon(
-                          Icons.folder_open,
-                          size: 35,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          ficheirosSelecionados.isEmpty
-                              ? 'Nenhum documento selecionado.'
-                              : '${ficheirosSelecionados.length} documentos selecionados',
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                    conteudo: Center(
+                      child: Text(
+                        ficheirosSelecionados.isEmpty
+                            ? 'Nenhum documento selecionado.'
+                            : '${ficheirosSelecionados.length} documentos selecionados',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  caixaEstudo(
+                  caixaConfiguracao(
                     titulo: 'Modo de estudo',
                     conteudo: Column(
                       children: [
-                        opcaoEstudo(
+                        opcaoSelecionavel(
                           titulo: 'Explicação',
-                          descricao:
-                              'Recebe uma explicação detalhada da matéria.',
-                          valorAtual: modoEstudo,
-                          onSelecionar: (valor) {
+                          descricao: 'Explicação detalhada da matéria.',
+                          selecionado: modoEstudo == 'Explicação',
+                          onPressed: () {
                             setState(() {
-                              modoEstudo = valor;
+                              modoEstudo = 'Explicação';
                             });
                           },
                         ),
-                        opcaoEstudo(
+                        opcaoSelecionavel(
                           titulo: 'Resumo',
-                          descricao:
-                              'Recebe um resumo com os pontos mais importantes.',
-                          valorAtual: modoEstudo,
-                          onSelecionar: (valor) {
+                          descricao: 'Resumo dos pontos principais.',
+                          selecionado: modoEstudo == 'Resumo',
+                          onPressed: () {
                             setState(() {
-                              modoEstudo = valor;
+                              modoEstudo = 'Resumo';
                             });
                           },
                         ),
@@ -730,50 +848,38 @@ class _LearnAIPageState extends State<LearnAIPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  caixaEstudo(
+                  caixaConfiguracao(
                     titulo: 'Tipo de estudo',
                     conteudo: Column(
                       children: [
-                        opcaoEstudo(
+                        opcaoSelecionavel(
                           titulo: 'Estudo Geral',
-                          descricao:
-                              'Estuda toda a matéria dos documentos selecionados.',
-                          valorAtual: tipoEstudo,
-                          onSelecionar: (valor) {
+                          descricao: 'Toda a matéria dos documentos.',
+                          selecionado: tipoEstudo == 'Estudo Geral',
+                          onPressed: () {
                             setState(() {
-                              tipoEstudo = valor;
+                              tipoEstudo = 'Estudo Geral';
                             });
                           },
                         ),
-                        opcaoEstudo(
+                        opcaoSelecionavel(
                           titulo: 'Estudo Centrado',
-                          descricao:
-                              'Escolhe uma parte específica da matéria para estudar.',
-                          valorAtual: tipoEstudo,
-                          onSelecionar: (valor) {
+                          descricao: 'Um assunto específico.',
+                          selecionado: tipoEstudo == 'Estudo Centrado',
+                          onPressed: () {
                             setState(() {
-                              tipoEstudo = valor;
+                              tipoEstudo = 'Estudo Centrado';
                             });
                           },
                         ),
-                        if (tipoEstudo == 'Estudo Centrado') ...[
-                          const SizedBox(height: 10),
+                        if (tipoEstudo == 'Estudo Centrado')
                           TextField(
                             controller: temaController,
-                            maxLines: 2,
-                            decoration: InputDecoration(
+                            decoration: const InputDecoration(
                               labelText: 'Assunto a estudar',
-                              hintText:
-                                  'Exemplo: Equações do segundo grau',
-                              filled: true,
-                              fillColor: backgroundColor,
-                              border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(15),
-                              ),
+                              border: OutlineInputBorder(),
                             ),
                           ),
-                        ],
                       ],
                     ),
                   ),
@@ -795,9 +901,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
                       onPressed: () {
                         if (tipoEstudo == 'Estudo Centrado' &&
                             temaController.text.trim().isEmpty) {
-                          mostrarMensagem(
-                            'Indica o assunto que queres estudar.',
-                          );
+                          mostrarMensagem('Indica o assunto a estudar.');
                           return;
                         }
 
@@ -810,6 +914,255 @@ class _LearnAIPageState extends State<LearnAIPage> {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'Começar a estudar',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget buildQuiz() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compacto = constraints.maxWidth < 500;
+
+        return Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.all(compacto ? 10 : 25),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 650),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Quiz',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: compacto ? 23 : 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Configura o questionário que queres realizar.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 25),
+                  caixaConfiguracao(
+                    titulo: 'Documentos selecionados',
+                    conteudo: Text(
+                      ficheirosSelecionados.isEmpty
+                          ? 'Nenhum documento selecionado.'
+                          : '${ficheirosSelecionados.length} documentos selecionados',
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  caixaConfiguracao(
+                    titulo: 'Número de perguntas',
+                    conteudo: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            ...[5, 10, 15, 20, 30].map((numero) {
+                              final selecionado =
+                                  !perguntasPersonalizadas &&
+                                  numeroPerguntas == numero;
+
+                              return ChoiceChip(
+                                label: Text('$numero'),
+                                selected: selecionado,
+                                selectedColor: circleColor,
+                                backgroundColor: backgroundColor,
+                                side: BorderSide(
+                                  color: selecionado
+                                      ? Colors.black
+                                      : Colors.black26,
+                                  width: selecionado ? 2 : 1,
+                                ),
+                                onSelected: (_) {
+                                  setState(() {
+                                    numeroPerguntas = numero;
+                                    perguntasPersonalizadas = false;
+                                  });
+                                },
+                              );
+                            }),
+                            ChoiceChip(
+                              label: const Text('Personalizado'),
+                              selected: perguntasPersonalizadas,
+                              selectedColor: circleColor,
+                              backgroundColor: backgroundColor,
+                              side: BorderSide(
+                                color: perguntasPersonalizadas
+                                    ? Colors.black
+                                    : Colors.black26,
+                                width: perguntasPersonalizadas ? 2 : 1,
+                              ),
+                              onSelected: (_) {
+                                setState(() {
+                                  perguntasPersonalizadas = true;
+                                  perguntasController.text = '$numeroPerguntas';
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                        if (perguntasPersonalizadas) ...[
+                          const SizedBox(height: 15),
+                          TextField(
+                            controller: perguntasController,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(6),
+                            ],
+                            decoration: InputDecoration(
+                              labelText: 'Número de perguntas',
+                              hintText: 'Entre 1 e 100',
+                              filled: true,
+                              fillColor: backgroundColor,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
+                            ),
+                            onChanged: validarPerguntasPersonalizadas,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  caixaConfiguracao(
+                    titulo: 'Dificuldade',
+                    conteudo: Column(
+                      children: ['Fácil', 'Média', 'Difícil'].map((nivel) {
+                        return opcaoSelecionavel(
+                          titulo: nivel,
+                          descricao: 'Perguntas de dificuldade $nivel.',
+                          selecionado: dificuldadeQuiz == nivel,
+                          onPressed: () {
+                            setState(() {
+                              dificuldadeQuiz = nivel;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  caixaConfiguracao(
+                    titulo: 'Tipo de perguntas',
+                    conteudo: Column(
+                      children: [
+                        'Escolha múltipla',
+                        'Verdadeiro/Falso',
+                        'Perguntas por escrito',
+                        'Misto',
+                      ].map((tipo) {
+                        String descricao;
+
+                        switch (tipo) {
+                          case 'Escolha múltipla':
+                            descricao =
+                                'Escolhe a resposta correta entre várias opções.';
+                            break;
+                          case 'Verdadeiro/Falso':
+                            descricao =
+                                'Indica se uma afirmação é verdadeira ou falsa.';
+                            break;
+                          case 'Perguntas por escrito':
+                            descricao =
+                                'Escreve a tua própria resposta à pergunta.';
+                            break;
+                          default:
+                            descricao =
+                                'Combinação dos três tipos de perguntas.';
+                        }
+
+                        return opcaoSelecionavel(
+                          titulo: tipo,
+                          descricao: descricao,
+                          selecionado: tipoPerguntas == tipo,
+                          onPressed: () {
+                            setState(() {
+                              tipoPerguntas = tipo;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  caixaConfiguracao(
+                    titulo: 'Matéria do Quiz',
+                    conteudo: Column(
+                      children: [
+                        opcaoSelecionavel(
+                          titulo: 'Geral',
+                          descricao: 'Toda a matéria selecionada.',
+                          selecionado: materiaQuiz == 'Geral',
+                          onPressed: () {
+                            setState(() {
+                              materiaQuiz = 'Geral';
+                            });
+                          },
+                        ),
+                        opcaoSelecionavel(
+                          titulo: 'Centrada',
+                          descricao: 'Um assunto específico.',
+                          selecionado: materiaQuiz == 'Centrada',
+                          onPressed: () {
+                            setState(() {
+                              materiaQuiz = 'Centrada';
+                            });
+                          },
+                        ),
+                        if (materiaQuiz == 'Centrada')
+                          TextField(
+                            controller: assuntoQuizController,
+                            decoration: const InputDecoration(
+                              labelText: 'Assunto do Quiz',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+                  SizedBox(
+                    height: 60,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: panelColor,
+                        foregroundColor: Colors.black,
+                        side: const BorderSide(
+                          color: Colors.black,
+                          width: 1.5,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      ),
+                      onPressed: comecarQuiz,
+                      icon: const Icon(Icons.play_arrow),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Começar Quiz',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
@@ -1059,6 +1412,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.quiz,
               'Quiz',
               compact: compact,
+              selected: widget.paginaQuiz,
+              onPressed: abrirQuiz,
             ),
             menuCircle(
               Icons.timer_outlined,
@@ -1310,7 +1665,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
         widget.paginaIA ||
         widget.paginaBiblioteca ||
         widget.paginaTemporizador ||
-        widget.paginaEstudar;
+        widget.paginaEstudar ||
+        widget.paginaQuiz;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -1670,6 +2026,10 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaQuiz) {
+            return buildQuiz();
+          }
 
           if (widget.paginaEstudar) {
             return buildEstudar();
