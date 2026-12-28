@@ -12,6 +12,7 @@ import 'cronometro_popup.dart';
 import 'estudar.dart';
 import 'quiz.dart';
 import 'flashcards.dart';
+import 'exercicios.dart';
 
 void main() {
   runApp(const MyApp());
@@ -36,6 +37,7 @@ class LearnAIPage extends StatefulWidget {
   final bool paginaEstudar;
   final bool paginaQuiz;
   final bool paginaFlashcards;
+  final bool paginaExercicios;
 
   final int estudoInicial;
   final int pausaInicial;
@@ -49,6 +51,7 @@ class LearnAIPage extends StatefulWidget {
     this.paginaEstudar = false,
     this.paginaQuiz = false,
     this.paginaFlashcards = false,
+    this.paginaExercicios = false,
     this.estudoInicial = 1500,
     this.pausaInicial = 300,
     this.repeticoesIniciais = 3,
@@ -76,6 +79,11 @@ class _LearnAIPageState extends State<LearnAIPage> {
   late final TextEditingController messageController;
   late final TextEditingController temaController;
   late final TextEditingController assuntoQuizController;
+
+  final TextEditingController tempoQuizController =
+      TextEditingController();
+
+  String digitosTempo = '';
 
   final TextEditingController perguntasController =
       TextEditingController(text: '10');
@@ -131,6 +139,7 @@ class _LearnAIPageState extends State<LearnAIPage> {
     messageController.dispose();
     temaController.dispose();
     assuntoQuizController.dispose();
+    tempoQuizController.dispose();
     perguntasController.dispose();
     super.dispose();
   }
@@ -205,6 +214,75 @@ class _LearnAIPageState extends State<LearnAIPage> {
     }
   }
 
+  TextEditingValue formatarTempo(
+    TextEditingValue antigo,
+    TextEditingValue novo,
+  ) {
+    final textoAntigo = antigo.text;
+    final textoNovo = novo.text;
+
+    // Só mudou a posição do cursor.
+    if (textoNovo == textoAntigo) return novo;
+
+    // Descobre o que foi escrito.
+    var inicio = 0;
+    while (inicio < textoAntigo.length &&
+        inicio < textoNovo.length &&
+        textoAntigo[inicio] == textoNovo[inicio]) {
+      inicio++;
+    }
+
+    var fim = 0;
+    while (fim < textoAntigo.length - inicio &&
+        fim < textoNovo.length - inicio &&
+        textoAntigo[textoAntigo.length - 1 - fim] ==
+            textoNovo[textoNovo.length - 1 - fim]) {
+      fim++;
+    }
+
+    final escrito = textoNovo
+        .substring(inicio, textoNovo.length - fim)
+        .replaceAll(RegExp(r'\D'), '');
+
+    final substituiuSelecao =
+        antigo.selection.isValid && !antigo.selection.isCollapsed;
+
+    if (textoAntigo.isEmpty || substituiuSelecao) {
+      digitosTempo = escrito;
+    } else if (textoNovo.length < textoAntigo.length) {
+      // Apagar remove o último dígito escrito.
+      if (digitosTempo.isNotEmpty) {
+        digitosTempo =
+            digitosTempo.substring(0, digitosTempo.length - 1);
+      }
+    } else {
+      digitosTempo += escrito;
+    }
+
+    // No máximo 4 dígitos.
+    if (digitosTempo.length > 4) {
+      digitosTempo = digitosTempo.substring(0, 4);
+    }
+
+    if (digitosTempo.isEmpty) return TextEditingValue.empty;
+
+    final total = digitosTempo.length;
+    final minutos = total == 1
+        ? '0$digitosTempo'
+        : digitosTempo.substring(0, 2);
+    final segundos = total > 2
+        ? digitosTempo.substring(2).padRight(2, '0')
+        : '00';
+
+    // Depois de 2 dígitos, o cursor passa para os segundos.
+    final cursor = total == 1 ? 2 : total + 1;
+
+    return TextEditingValue(
+      text: '$minutos:$segundos',
+      selection: TextSelection.collapsed(offset: cursor),
+    );
+  }
+
   void comecarQuiz() {
     int perguntas = numeroPerguntas;
 
@@ -235,13 +313,23 @@ class _LearnAIPageState extends State<LearnAIPage> {
       return;
     }
 
+    final textoTempo = tempoQuizController.text.trim();
+
+    if (textoTempo.isNotEmpty &&
+        (!RegExp(r'^\d{2}:[0-5]\d$').hasMatch(textoTempo) ||
+            textoTempo == '00:00')) {
+      mostrarMensagem('Introduz o tempo no formato 00:00.');
+      return;
+    }
+
     setState(() {
       numeroPerguntas = perguntas;
     });
 
     mostrarMensagem(
       'Quiz configurado: $perguntas perguntas, '
-      'dificuldade $dificuldadeQuiz, tipo $tipoPerguntas.',
+      'dificuldade $dificuldadeQuiz, tipo $tipoPerguntas, '
+      '${textoTempo.isEmpty ? 'sem limite de tempo' : 'tempo máximo $textoTempo'}.',
     );
   }
 
@@ -286,6 +374,19 @@ class _LearnAIPageState extends State<LearnAIPage> {
       MaterialPageRoute(
         builder: (context) => const LearnAIPage(
           paginaFlashcards: true,
+        ),
+      ),
+    );
+  }
+
+  void abrirExercicios() {
+    if (widget.paginaExercicios) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LearnAIPage(
+          paginaExercicios: true,
         ),
       ),
     );
@@ -1056,6 +1157,27 @@ class _LearnAIPageState extends State<LearnAIPage> {
                   ),
                   const SizedBox(height: 20),
                   caixaConfiguracao(
+                    titulo: 'Tempo máximo',
+                    conteudo: TextField(
+                      controller: tempoQuizController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        TextInputFormatter.withFunction(formatarTempo),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: 'Tempo (minutos:segundos)',
+                        hintText: '00:00',
+                        helperText: 'Deixa vazio para não ter limite.',
+                        filled: true,
+                        fillColor: backgroundColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  caixaConfiguracao(
                     titulo: 'Dificuldade',
                     conteudo: Column(
                       children: ['Fácil', 'Média', 'Difícil'].map((nivel) {
@@ -1462,6 +1584,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
               Icons.description,
               'Exercícios',
               compact: compact,
+              selected: widget.paginaExercicios,
+              onPressed: abrirExercicios,
             ),
             menuCircle(
               Icons.map,
@@ -1678,7 +1802,8 @@ class _LearnAIPageState extends State<LearnAIPage> {
         widget.paginaTemporizador ||
         widget.paginaEstudar ||
         widget.paginaQuiz ||
-        widget.paginaFlashcards;
+        widget.paginaFlashcards ||
+        widget.paginaExercicios;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
@@ -2038,6 +2163,12 @@ class _LearnAIPageState extends State<LearnAIPage> {
             35.0,
             math.max(4.0, constraints.maxWidth * 0.06),
           );
+
+          if (widget.paginaExercicios) {
+            return ExerciciosPage(
+              documentosSelecionados: ficheirosSelecionados.length,
+            );
+          }
 
           if (widget.paginaFlashcards) {
             return const FlashcardsPage();
